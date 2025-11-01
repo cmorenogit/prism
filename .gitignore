@@ -1,0 +1,17 @@
+# Mac
+.DS_Store
+
+# Logs
+*.log
+
+# Test outputs
+tests/output/
+
+# IDE
+.vscode/
+.idea/
+
+# Temp
+*.tmp
+*.bak
+*~

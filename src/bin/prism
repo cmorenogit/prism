@@ -1,0 +1,250 @@
+#!/bin/bash
+
+# Detectar ubicación
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export PRISM_HOME="$(dirname "$SCRIPT_DIR")"
+
+# Cargar librerías core
+source "$PRISM_HOME/lib/core/utils.sh"
+source "$PRISM_HOME/lib/core/session-manager.sh"
+
+# Versión
+PRISM_VERSION=$(cat "$PRISM_HOME/version.txt" 2>/dev/null || echo "unknown")
+
+# Banner
+show_prism_banner() {
+    echo -e "${MAGENTA}"
+    cat << "EOF"
+   ____       _
+  / __ \_____(_)________ ___
+ / /_/ / ___/ / ___/ __ `__ \
+/ ____/ /  / (__  ) / / / / /
+/_/   /_/  /_/____/_/ /_/ /_/
+
+EOF
+    echo -e "${NC}${CYAN}Multiple perspectives. One clarity.${NC}"
+    echo ""
+}
+
+# Ayuda general
+show_help() {
+    show_prism_banner
+    echo -e "${MAGENTA}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e "${CYAN}Prism v${PRISM_VERSION} - Sistema de debates entre IAs${NC}"
+    echo -e "${MAGENTA}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo ""
+    echo -e "${YELLOW}INICIALIZACIÓN:${NC}"
+    echo -e "  ${GREEN}prism init${NC}                              Iniciar nuevo debate (interactivo)"
+    echo -e "  ${GREEN}prism init --mode <mode>${NC}               Iniciar con modo específico"
+    echo -e "  ${GREEN}prism init --mode <mode> --name <name>${NC} Con nombre personalizado"
+    echo ""
+    echo -e "${YELLOW}EJECUCIÓN:${NC}"
+    echo -e "  ${GREEN}prism run${NC}                               Ejecutar debate completo"
+    echo -e "  ${GREEN}prism run --quick${NC}                       Análisis cortos (200 palabras)"
+    echo -e "  ${GREEN}prism run --deep${NC}                        Análisis profundos (1000+ palabras)"
+    echo -e "  ${GREEN}prism run --no-replies${NC}                  Sin fase de réplicas"
+    echo -e "  ${GREEN}prism phase <1-6>${NC}                       Ejecutar fase específica"
+    echo ""
+    echo -e "${YELLOW}GESTIÓN DE SESIONES:${NC}"
+    echo -e "  ${GREEN}prism list${NC}                              Listar todas las sesiones"
+    echo -e "  ${GREEN}prism list --tag <tag>${NC}                  Filtrar por tag"
+    echo -e "  ${GREEN}prism switch <id>${NC}                       Cambiar a sesión específica"
+    echo -e "  ${GREEN}prism active${NC}                            Ver sesión activa"
+    echo -e "  ${GREEN}prism continue${NC}                          Continuar sesión interrumpida"
+    echo ""
+    echo -e "${YELLOW}RESULTADOS:${NC}"
+    echo -e "  ${GREEN}prism results${NC}                           Ver resultados de sesión activa"
+    echo -e "  ${GREEN}prism results --session <id>${NC}            Resultados de sesión específica"
+    echo -e "  ${GREEN}prism show final${NC}                        Mostrar documento final"
+    echo -e "  ${GREEN}prism dashboard${NC}                         Dashboard interactivo"
+    echo ""
+    echo -e "${YELLOW}TAGS Y BÚSQUEDA:${NC}"
+    echo -e "  ${GREEN}prism tag add <session> <tag>${NC}           Agregar tag"
+    echo -e "  ${GREEN}prism tag remove <session> <tag>${NC}        Remover tag"
+    echo -e "  ${GREEN}prism tag list${NC}                          Listar tags disponibles"
+    echo -e "  ${GREEN}prism search <query>${NC}                    Buscar en debates"
+    echo ""
+    echo -e "${YELLOW}UTILIDADES:${NC}"
+    echo -e "  ${GREEN}prism check-keys${NC}                        Verificar CLIs de IA disponibles"
+    echo -e "  ${GREEN}prism test${NC}                              Ejecutar tests del sistema"
+    echo -e "  ${GREEN}prism --version${NC}                         Ver versión"
+    echo -e "  ${GREEN}prism --help${NC}                            Mostrar esta ayuda"
+    echo ""
+    echo -e "${YELLOW}MODOS DISPONIBLES:${NC}"
+    echo -e "  ${CYAN}analysis${NC}    - Análisis de decisiones desde 3 perspectivas"
+    echo -e "  ${CYAN}prompt${NC}      - Mejora de prompts con 3 enfoques"
+    echo -e "  ${CYAN}review${NC}      - Revisión de documentos (mensaje, técnico, audiencia)"
+    echo -e "  ${CYAN}comparison${NC}  - Comparación de alternativas (cada IA defiende una)"
+    echo -e "  ${CYAN}content${NC}     - Generación de contenido (3 versiones diferentes)"
+    echo -e "  ${CYAN}code${NC}        - Code review (arquitectura, performance, patrones)"
+    echo ""
+    echo -e "${BLUE}💡${NC} Tip: Ejecuta ${CYAN}prism init${NC} para comenzar tu primer debate"
+    echo ""
+}
+
+# Verificar CLIs de IA
+check_ai_clis() {
+    show_prism_banner
+    echo -e "${MAGENTA}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e "${CYAN}Verificación de CLIs de IA${NC}"
+    echo -e "${MAGENTA}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo ""
+
+    local all_ok=true
+
+    # Claude
+    echo -n "🔵 Claude (claude):        "
+    if command -v claude &> /dev/null; then
+        local claude_version=$(claude --version 2>&1 | head -n1 || echo "instalado")
+        echo -e "${GREEN}✓${NC} $claude_version"
+    else
+        echo -e "${RED}✗ No encontrado${NC}"
+        all_ok=false
+    fi
+
+    # Codex
+    echo -n "🟢 Codex (codex):          "
+    if command -v codex &> /dev/null; then
+        local codex_version=$(codex --version 2>&1 | head -n1 || echo "instalado")
+        echo -e "${GREEN}✓${NC} $codex_version"
+    else
+        echo -e "${RED}✗ No encontrado${NC}"
+        all_ok=false
+    fi
+
+    # Gemini
+    echo -n "🔴 Gemini (gemini):        "
+    if command -v gemini &> /dev/null; then
+        local gemini_version=$(gemini --version 2>&1 | head -n1 || echo "instalado")
+        echo -e "${GREEN}✓${NC} $gemini_version"
+    else
+        echo -e "${RED}✗ No encontrado${NC}"
+        all_ok=false
+    fi
+
+    echo ""
+
+    if [ "$all_ok" = true ]; then
+        echo -e "${GREEN}✅${NC} Todos los CLIs están disponibles. ¡Listo para debates!"
+    else
+        echo -e "${YELLOW}⚠️${NC}  Algunos CLIs faltan. Instálalos para poder ejecutar debates."
+        echo ""
+        echo -e "${BLUE}Enlaces de instalación:${NC}"
+        echo -e "  Claude:  https://github.com/anthropics/anthropic-cli"
+        echo -e "  Codex:   https://github.com/openai/codex-cli"
+        echo -e "  Gemini:  https://github.com/google/gemini-cli"
+    fi
+    echo ""
+}
+
+# Router principal
+main() {
+    # Casos especiales sin argumentos
+    if [ $# -eq 0 ]; then
+        show_help
+        exit 0
+    fi
+
+    case "${1:-}" in
+        --version|-v)
+            echo "prism version $PRISM_VERSION"
+            echo "Multiple perspectives. One clarity."
+            ;;
+
+        --help|-h|help)
+            if [ -n "${2:-}" ]; then
+                # Ayuda de comando específico
+                show_command_help "$2"
+            else
+                show_help
+            fi
+            ;;
+
+        init)
+            shift
+            source "$PRISM_HOME/lib/core/init.sh"
+            do_init "$@"
+            ;;
+
+        run)
+            shift
+            source "$PRISM_HOME/lib/core/run.sh"
+            do_run "$@"
+            ;;
+
+        phase)
+            shift
+            source "$PRISM_HOME/lib/core/run.sh"
+            run_single_phase "$@"
+            ;;
+
+        list)
+            shift
+            list_sessions "$@"
+            ;;
+
+        switch)
+            shift
+            switch_session "$@"
+            ;;
+
+        active)
+            show_active_session
+            ;;
+
+        continue)
+            source "$PRISM_HOME/lib/core/run.sh"
+            continue_session
+            ;;
+
+        results)
+            shift
+            source "$PRISM_HOME/lib/core/dashboard.sh"
+            show_results "$@"
+            ;;
+
+        show)
+            shift
+            source "$PRISM_HOME/lib/core/dashboard.sh"
+            show_output "$@"
+            ;;
+
+        dashboard)
+            source "$PRISM_HOME/lib/core/dashboard.sh"
+            show_dashboard
+            ;;
+
+        tag)
+            shift
+            manage_tags "$@"
+            ;;
+
+        search)
+            shift
+            search_sessions "$@"
+            ;;
+
+        compare)
+            shift
+            compare_sessions "$@"
+            ;;
+
+        check-keys)
+            check_ai_clis
+            ;;
+
+        test)
+            bash "$PRISM_HOME/../tests/test-commands.sh" 2>/dev/null || \
+            echo -e "${RED}❌${NC} Tests no encontrados"
+            ;;
+
+        *)
+            echo -e "${RED}❌${NC} Comando desconocido: ${1}"
+            echo ""
+            echo -e "Ejecuta ${CYAN}prism --help${NC} para ver comandos disponibles"
+            exit 1
+            ;;
+    esac
+}
+
+main "$@"

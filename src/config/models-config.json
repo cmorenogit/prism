@@ -1,0 +1,44 @@
+{
+  "claude": {
+    "name": "Claude Sonnet 4.5",
+    "provider": "Anthropic",
+    "cli": "claude",
+    "test_command": "claude --version",
+    "perspectives": {
+      "analysis": "Estratégico - Visión a largo plazo, cultura, impacto organizacional",
+      "prompt": "Claridad - Estructura, principios de prompting efectivo",
+      "review": "Mensaje - Narrativa, coherencia, storytelling",
+      "comparison": "Defensor de Opción A",
+      "content": "Generador de Versión A",
+      "code": "Arquitectura - Mantenibilidad, patrones de diseño"
+    }
+  },
+  "codex": {
+    "name": "Codex (GPT-5)",
+    "provider": "OpenAI",
+    "cli": "codex",
+    "test_command": "codex --version",
+    "perspectives": {
+      "analysis": "Técnico - Implementación práctica, infraestructura",
+      "prompt": "Precisión - Formato de output, edge cases",
+      "review": "Técnico - Precisión, formato, correcciones",
+      "comparison": "Defensor de Opción B",
+      "content": "Generador de Versión B",
+      "code": "Performance - Optimización, eficiencia"
+    }
+  },
+  "gemini": {
+    "name": "Gemini 2.5 Pro",
+    "provider": "Google",
+    "cli": "gemini",
+    "test_command": "gemini --version",
+    "perspectives": {
+      "analysis": "Innovador - Datos, tendencias, benchmarking",
+      "prompt": "Creatividad - Técnicas avanzadas (few-shot, CoT)",
+      "review": "Audiencia - Engagement, claridad, impacto",
+      "comparison": "Defensor de Opción C",
+      "content": "Generador de Versión C",
+      "code": "Patrones - Mejores prácticas modernas"
+    }
+  }
+}

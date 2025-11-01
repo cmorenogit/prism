@@ -1,0 +1,33 @@
+{
+  "version": "1.0.0",
+  "models": {
+    "claude": {
+      "command": "claude --model sonnet -p",
+      "enabled": true
+    },
+    "codex": {
+      "command": "codex exec --skip-git-repo-check",
+      "enabled": true
+    },
+    "gemini": {
+      "command": "gemini -p",
+      "enabled": true
+    }
+  },
+  "defaults": {
+    "word_count": 500,
+    "include_replies": true,
+    "parallel_execution": false,
+    "auto_pause": false,
+    "log_level": "normal"
+  },
+  "paths": {
+    "sessions_dir": ".prism/sessions",
+    "current_link": ".prism/current"
+  },
+  "display": {
+    "colors": true,
+    "emojis": true,
+    "progress_bars": true
+  }
+}
